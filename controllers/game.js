@@ -3,6 +3,7 @@ const validator = require("validator");
 const AppError = require("../utils/appError");
 const { GameStatus } = require('../utils/gameHelpers');
 const { broadcastToGame } = require('../wsServer');
+const { avatarRefSelect } = require('../utils/avatarSelect');
 
 const locationSelect = knex.raw(`
     "Games"."Location" || 
@@ -209,7 +210,7 @@ const getGame = async (req, res) => {
             knex.ref("gpSelf.status").as("status"),
             knex.ref("gpSelf.check_in_at").as("check_in_at"),
             knex.ref("Users.Username").as("hostName"),
-            knex.ref("Users.AvatarUrl").as("hostAvatarUrl"),
+            avatarRefSelect("hostAvatarUrl"),
             currentPlayersSubquery(),
             totalCountSubquery()
         )
@@ -259,13 +260,18 @@ const getAllGames = async (req, res) => {
             ),
 
             knex.ref("Users.Username").as("hostName"), // ✅ 這裡改 Username（大寫U）
-            knex.ref("Users.AvatarUrl").as("hostAvatarUrl"),
+            avatarRefSelect("hostAvatarUrl"),
             currentPlayersSubquery(),
             totalCountSubquery()
         )
         .orderBy("Games.GameDateTime", "desc");
     const processedGames = GameStatus(activeGames);
-    const sortedGames = processedGames.sort((a, b) => a.isExpired - b.isExpired);
+    const sortedGames = processedGames
+        .sort((a, b) => a.isExpired - b.isExpired)
+        .map((g) => ({
+            ...g,
+            hostAvatarUrl: buildAvatarListUrl(req, g.HostID, g.hostAvatarUrl)
+        }));
     res.status(200).json({
         success: true,
         data: sortedGames,
@@ -498,7 +504,7 @@ const getJoinedGames = async (req, res) => {
             'GamePlayers.status',
             'GamePlayers.check_in_at',
             knex.ref("Users.Username").as("hostName"),
-            knex.ref("Users.AvatarUrl").as("hostAvatarUrl"),
+            avatarRefSelect("hostAvatarUrl"),
         )
         .orderBy("Games.GameDateTime", "desc");
 
@@ -627,7 +633,7 @@ const playerList = async (req, res) => {
         .select(
             "GamePlayers.UserId",
             "Users.Username",
-            "Users.AvatarUrl",
+            avatarRefSelect(),
             "GamePlayers.Status",
             "GamePlayers.IsVirtual",
             "GamePlayers.FriendCount"

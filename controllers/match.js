@@ -1,5 +1,6 @@
 ﻿const knex = require('../db');
 const { broadcastToGame } = require('../wsServer');
+const { avatarRefSelect } = require('../utils/avatarSelect');
 
 const ensureNumber = (val) => {
     const num = parseFloat(val);
@@ -355,7 +356,7 @@ const getLiveStatus = async (req, res) => {
             'GamePlayers.Id as playerId',
             'GamePlayers.UserId',
             'Users.Username',
-            'Users.AvatarUrl',
+            avatarRefSelect(),
             'Users.badminton_level',
             'Users.verified_matches',
             'Users.Gender',
@@ -559,7 +560,7 @@ const getMyHistory = async (req, res) => {
                 'GamePlayers.IsVirtual',
                 'GamePlayers.FriendLevel',
                 'Users.Username',
-                'Users.AvatarUrl'
+                avatarRefSelect()
             )
         : [];
 
